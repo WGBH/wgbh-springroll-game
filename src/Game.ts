@@ -3,7 +3,7 @@ import * as SpringRoll from 'springroll';
 import AssetManager, { AssetCache, AssetList } from "./assets/AssetManager";
 import StageManager from "./scenes/StageManager";
 import SoundManager from './sound/SoundManager';
-import { Scene } from '.';
+import Scene from './scenes/Scene';
 import { ApplicationPlugin } from 'springroll';
 import { AnimateAsset } from '@pixi/animate';
 
@@ -30,6 +30,7 @@ export default class Game {
     }
 
     constructor(options:GameOptions){
+        const features = options.springRollConfig.features || {};
         this.sound = new SoundManager();
         this.assetManager = new AssetManager(this.sound);
         this.cache = this.assetManager.cache;
@@ -60,21 +61,21 @@ export default class Game {
         }
 
 
-        if(options.springRollConfig.features.sound || options.springRollConfig.features.soundVolume){
+        if(features.sound || features.soundVolume){
             this.app.state.soundVolume.subscribe((volume)=>{
                 this.sound.volume = volume;
             });
-            if(options.springRollConfig.features.music || options.springRollConfig.features.musicVolume){
+            if(features.music || features.musicVolume){
                 this.app.state.musicVolume.subscribe((volume)=>{
                     this.sound.musicVolume = volume;
                 });
             }
-            if(options.springRollConfig.features.sfx || options.springRollConfig.features.sfxVolume){
+            if(features.sfx || features.sfxVolume){
                 this.app.state.sfxVolume.subscribe((volume)=>{
                     this.sound.sfxVolume = volume;
                 });
             }
-            if(options.springRollConfig.features.vo || options.springRollConfig.features.voVolume){
+            if(features.vo || features.voVolume){
                 this.app.state.voVolume.subscribe((volume)=>{
                     this.sound.voVolume = volume;
                 });
@@ -88,7 +89,7 @@ export default class Game {
             }
         });
 
-        if(options.springRollConfig.features.captions){
+        if(features.captions){
             this.app.state.captionsMuted.subscribe((isMuted:boolean)=> {
                 this.stageManager.captionsMuted = isMuted;
             });
@@ -102,7 +103,7 @@ export default class Game {
             });
 
         if(options.captions && options.captions.config) {
-            this.stageManager.addCaptions(options.captions.config, options.captions.display);
+            this.stageManager.addCaptions(options.captions.config, options.captions.display as any);
         }
     }
 
@@ -123,7 +124,7 @@ export default class Game {
 
     /** overrride and return list of global assets */
     protected preload():AssetList{
-        return null;
+        return [];
     }
 
     /** called when game is ready to enter first scene - override this function and set first scene here */

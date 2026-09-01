@@ -8,7 +8,7 @@ export default class SoundContext {
     private volumes;
     private _globalVolume;
     private _volume;
-    currentSound: string;
+    currentSound: string | null;
     single: boolean;
     private singleCallback;
     constructor(issingle?: boolean);

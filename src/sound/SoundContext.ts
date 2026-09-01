@@ -10,9 +10,9 @@ export default class SoundContext {
     private _globalVolume:number = 1;
     private _volume:number = 1;
 
-    public currentSound:string;
+    public currentSound:string | null;
     public single:boolean = false;
-    private singleCallback:CompleteCallback;
+    private singleCallback:CompleteCallback | null = null;
 
     constructor(issingle?:boolean) {
         this.single = (issingle === true);
@@ -73,7 +73,7 @@ export default class SoundContext {
                 // stop currently playing sound
                 this.stop(this.currentSound);
             }
-            this.singleCallback = onComplete;
+            this.singleCallback = onComplete || null;
         }
         this.currentSound = id;
         return this.sounds[id].play(this.single ? this.singlePlayComplete : onComplete);
@@ -110,18 +110,18 @@ export default class SoundContext {
      * @param soundid ID of sound to get position of - if none, then find position of most recently played sound
      */
     getPosition(soundid?:string):number {
-        if (!soundid) { 
-            soundid = this.currentSound;
+        if (!soundid) {
+            soundid = this.currentSound || undefined;
         }
-        if(!this.sounds[soundid] || !this.sounds[soundid].isPlaying) {return -1;}
+        if(!soundid || !this.sounds[soundid] || !this.sounds[soundid].isPlaying) {return -1;}
         return this.sounds[soundid].instances[0].progress; // NOTE: There seems to be a Safari bug where the progress listener can become detached from a sound...may need a fallback or workaround
     }
 
     getPositionSeconds(soundid?:string):number {
-        if (!soundid) { 
-            soundid = this.currentSound;
+        if (!soundid) {
+            soundid = this.currentSound || undefined;
         }
-        if(!this.sounds[soundid] || !this.sounds[soundid].isPlaying) {return -1;}
+        if(!soundid || !this.sounds[soundid] || !this.sounds[soundid].isPlaying) {return -1;}
         return this.sounds[soundid].instances[0].progress * this.sounds[soundid].duration; // NOTE: There seems to be a Safari bug where the progress listener can become detached from a sound...may need a fallback or workaround
    
     }

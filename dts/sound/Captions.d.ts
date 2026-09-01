@@ -1,4 +1,4 @@
-import { SoundContext } from "..";
+import SoundContext from "./SoundContext";
 /**
  * Manages Caption playback
  */

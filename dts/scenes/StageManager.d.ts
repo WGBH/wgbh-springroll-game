@@ -1,5 +1,5 @@
 import Scene from './Scene';
-import { Game } from '..';
+import Game from '../Game';
 import PauseableTimer from '../timer/PauseableTimer';
 import { ScaleManager, CaptionPlayer, CaptionData, IRender, Property } from 'springroll';
 import { Application } from '@pixi/app';

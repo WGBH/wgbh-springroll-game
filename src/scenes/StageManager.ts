@@ -1,5 +1,5 @@
 import Scene from './Scene';
-import { Game } from '..';
+import Game from '../Game';
 import GameTime from '../timer/GameTime';
 import PauseableTimer from '../timer/PauseableTimer';
 import { ScaleManager, CaptionPlayer, CaptionData, IRender, Property } from 'springroll';
@@ -185,7 +185,7 @@ export default class StageManager{
         this.transitioning = true;
         Promise.resolve()
             .then(()=>{
-                this.pixi.stage.addChild(this.transition);
+                this.pixi.stage.addChild(this.transition as any);
                 this.transition.stop();
                 if(oldScene){
                     return new Promise<void>((resolve)=>{
@@ -196,7 +196,7 @@ export default class StageManager{
             .then(()=>{
                 Animator.play(this.transition, 'load');
                 if(oldScene){
-                    this.pixi.stage.removeChild(oldScene);
+                    this.pixi.stage.removeChild(oldScene as any);
                     oldScene.cleanup();
                     oldScene.destroy({children:true});
                 }
@@ -232,7 +232,7 @@ export default class StageManager{
                 });
             })
             .then(()=>{
-                this.pixi.stage.addChildAt(this._currentScene, 0);
+                this.pixi.stage.addChildAt(this._currentScene as any, 0);
             })
             .then(()=>{
                 return new Promise((resolve)=>{
@@ -246,7 +246,7 @@ export default class StageManager{
             })
             .then(()=>{
                 this.transitioning = false;
-                this.pixi.stage.removeChild(this.transition);
+                this.pixi.stage.removeChild(this.transition as any);
                 this._currentScene.start();
             });
     }

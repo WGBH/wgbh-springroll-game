@@ -1,5 +1,7 @@
 import Game from '../Game';
-import { AssetList, AssetManager, SoundManager, StageManager } from '..';
+import AssetManager, { AssetList } from '../assets/AssetManager';
+import SoundManager from '../sound/SoundManager';
+import StageManager from './StageManager';
 import { AssetCache } from '../assets/AssetManager';
 import Tween, { Ease } from '../tween/Tween';
 import PauseableTimer from '../timer/PauseableTimer';
@@ -53,7 +55,7 @@ export default class Scene extends Container {
      * @returns {AssetList | Promise<AssetList>}
      */
     preload(): AssetList | Promise<AssetList>{
-        return;
+        return [];
     }
 
     /**

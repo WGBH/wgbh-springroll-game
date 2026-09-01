@@ -134,7 +134,7 @@ export interface AssetCache {
     };
     /** instances of loaded PixiAnimate stages - use these first when possible */
     animations: {
-        [key: string]: MovieClip;
+        [key: string]: MovieClip | undefined;
     };
     /** published Animate asset data, includes stage constructor, metadata, and loaded resources */
     animateAssets: {
