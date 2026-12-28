@@ -295,8 +295,9 @@ class AssetManager {
  */
 class GameTime {
     static update(deltaTime) {
-        for (let i = 0; i < this.listeners.length; i++) {
-            this.listeners[i](deltaTime);
+        const listeners = [...this.listeners];
+        for (const listener of listeners) {
+            listener(deltaTime);
         }
         if (GameTime.gameTick.hasListeners) {
             GameTime.gameTick.value = deltaTime;
