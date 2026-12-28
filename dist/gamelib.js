@@ -193,7 +193,7 @@ class AssetManager {
             load(animateAssetDescriptor.asset, {
                 createInstance: !!animateAssetDescriptor.cacheInstance,
                 complete: (movieClip) => {
-                    if (animateAssetDescriptor.cacheInstance) {
+                    if (animateAssetDescriptor.cacheInstance && movieClip) {
                         this.cache.animations[animateAssetDescriptor.id] = movieClip;
                     }
                     if (animateAssetDescriptor.isGlobal) {
@@ -295,8 +295,9 @@ class AssetManager {
  */
 class GameTime {
     static update(deltaTime) {
-        for (let i = 0; i < this.listeners.length; i++) {
-            this.listeners[i](deltaTime);
+        const listeners = [...this.listeners];
+        for (const listener of listeners) {
+            listener(deltaTime);
         }
         if (GameTime.gameTick.hasListeners) {
             GameTime.gameTick.value = deltaTime;
@@ -786,6 +787,7 @@ class SoundContext {
         this._globalVolume = 1;
         this._volume = 1;
         this.single = false;
+        this.singleCallback = null;
         this.singlePlayComplete = (soundInstance) => {
             this.currentSound = null;
             if (this.singleCallback) {
@@ -847,7 +849,7 @@ class SoundContext {
                 // stop currently playing sound
                 this.stop(this.currentSound);
             }
-            this.singleCallback = onComplete;
+            this.singleCallback = onComplete || null;
         }
         this.currentSound = id;
         return this.sounds[id].play(this.single ? this.singlePlayComplete : onComplete);
@@ -873,18 +875,18 @@ class SoundContext {
      */
     getPosition(soundid) {
         if (!soundid) {
-            soundid = this.currentSound;
+            soundid = this.currentSound || undefined;
         }
-        if (!this.sounds[soundid] || !this.sounds[soundid].isPlaying) {
+        if (!soundid || !this.sounds[soundid] || !this.sounds[soundid].isPlaying) {
             return -1;
         }
         return this.sounds[soundid].instances[0].progress; // NOTE: There seems to be a Safari bug where the progress listener can become detached from a sound...may need a fallback or workaround
     }
     getPositionSeconds(soundid) {
         if (!soundid) {
-            soundid = this.currentSound;
+            soundid = this.currentSound || undefined;
         }
-        if (!this.sounds[soundid] || !this.sounds[soundid].isPlaying) {
+        if (!soundid || !this.sounds[soundid] || !this.sounds[soundid].isPlaying) {
             return -1;
         }
         return this.sounds[soundid].instances[0].progress * this.sounds[soundid].duration; // NOTE: There seems to be a Safari bug where the progress listener can become detached from a sound...may need a fallback or workaround
@@ -1048,6 +1050,7 @@ class Game {
                 this.gameReady();
             }
         };
+        const features = options.springRollConfig.features || {};
         this.sound = new SoundManager();
         this.assetManager = new AssetManager(this.sound);
         this.cache = this.assetManager.cache;
@@ -1073,21 +1076,21 @@ class Game {
         else {
             this.app.state.playOptions.subscribe(initializeRenderer);
         }
-        if (options.springRollConfig.features.sound || options.springRollConfig.features.soundVolume) {
+        if (features.sound || features.soundVolume) {
             this.app.state.soundVolume.subscribe((volume) => {
                 this.sound.volume = volume;
             });
-            if (options.springRollConfig.features.music || options.springRollConfig.features.musicVolume) {
+            if (features.music || features.musicVolume) {
                 this.app.state.musicVolume.subscribe((volume) => {
                     this.sound.musicVolume = volume;
                 });
             }
-            if (options.springRollConfig.features.sfx || options.springRollConfig.features.sfxVolume) {
+            if (features.sfx || features.sfxVolume) {
                 this.app.state.sfxVolume.subscribe((volume) => {
                     this.sound.sfxVolume = volume;
                 });
             }
-            if (options.springRollConfig.features.vo || options.springRollConfig.features.voVolume) {
+            if (features.vo || features.voVolume) {
                 this.app.state.voVolume.subscribe((volume) => {
                     this.sound.voVolume = volume;
                 });
@@ -1099,7 +1102,7 @@ class Game {
                 this.stageManager.pause = pause;
             }
         });
-        if (options.springRollConfig.features.captions) {
+        if (features.captions) {
             this.app.state.captionsMuted.subscribe((isMuted) => {
                 this.stageManager.captionsMuted = isMuted;
             });
@@ -1116,7 +1119,7 @@ class Game {
     }
     /** overrride and return list of global assets */
     preload() {
-        return null;
+        return [];
     }
     /** called when game is ready to enter first scene - override this function and set first scene here */
     gameReady() {
@@ -1137,268 +1140,535 @@ class Game {
     }
 }
 
-function backInOut(t) {
-  var s = 1.70158 * 1.525;
-  if ((t *= 2) < 1)
-    return 0.5 * (t * t * ((s + 1) * t - s))
-  return 0.5 * ((t -= 2) * t * ((s + 1) * t + s) + 2)
+function getDefaultExportFromCjs (x) {
+	return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, 'default') ? x['default'] : x;
 }
 
-var backInOut_1 = backInOut;
+var backInOut_1;
+var hasRequiredBackInOut;
 
-function backIn(t) {
-  var s = 1.70158;
-  return t * t * ((s + 1) * t - s)
+function requireBackInOut () {
+	if (hasRequiredBackInOut) return backInOut_1;
+	hasRequiredBackInOut = 1;
+	function backInOut(t) {
+	  var s = 1.70158 * 1.525;
+	  if ((t *= 2) < 1)
+	    return 0.5 * (t * t * ((s + 1) * t - s))
+	  return 0.5 * ((t -= 2) * t * ((s + 1) * t + s) + 2)
+	}
+
+	backInOut_1 = backInOut;
+	return backInOut_1;
 }
 
-var backIn_1 = backIn;
+var backIn_1;
+var hasRequiredBackIn;
 
-function backOut(t) {
-  var s = 1.70158;
-  return --t * t * ((s + 1) * t + s) + 1
+function requireBackIn () {
+	if (hasRequiredBackIn) return backIn_1;
+	hasRequiredBackIn = 1;
+	function backIn(t) {
+	  var s = 1.70158;
+	  return t * t * ((s + 1) * t - s)
+	}
+
+	backIn_1 = backIn;
+	return backIn_1;
 }
 
-var backOut_1 = backOut;
+var backOut_1;
+var hasRequiredBackOut;
 
-function bounceOut(t) {
-  var a = 4.0 / 11.0;
-  var b = 8.0 / 11.0;
-  var c = 9.0 / 10.0;
+function requireBackOut () {
+	if (hasRequiredBackOut) return backOut_1;
+	hasRequiredBackOut = 1;
+	function backOut(t) {
+	  var s = 1.70158;
+	  return --t * t * ((s + 1) * t + s) + 1
+	}
 
-  var ca = 4356.0 / 361.0;
-  var cb = 35442.0 / 1805.0;
-  var cc = 16061.0 / 1805.0;
-
-  var t2 = t * t;
-
-  return t < a
-    ? 7.5625 * t2
-    : t < b
-      ? 9.075 * t2 - 9.9 * t + 3.4
-      : t < c
-        ? ca * t2 - cb * t + cc
-        : 10.8 * t * t - 20.52 * t + 10.72
+	backOut_1 = backOut;
+	return backOut_1;
 }
 
-var bounceOut_1 = bounceOut;
+var bounceOut_1;
+var hasRequiredBounceOut;
 
-function bounceInOut(t) {
-  return t < 0.5
-    ? 0.5 * (1.0 - bounceOut_1(1.0 - t * 2.0))
-    : 0.5 * bounceOut_1(t * 2.0 - 1.0) + 0.5
+function requireBounceOut () {
+	if (hasRequiredBounceOut) return bounceOut_1;
+	hasRequiredBounceOut = 1;
+	function bounceOut(t) {
+	  var a = 4.0 / 11.0;
+	  var b = 8.0 / 11.0;
+	  var c = 9.0 / 10.0;
+
+	  var ca = 4356.0 / 361.0;
+	  var cb = 35442.0 / 1805.0;
+	  var cc = 16061.0 / 1805.0;
+
+	  var t2 = t * t;
+
+	  return t < a
+	    ? 7.5625 * t2
+	    : t < b
+	      ? 9.075 * t2 - 9.9 * t + 3.4
+	      : t < c
+	        ? ca * t2 - cb * t + cc
+	        : 10.8 * t * t - 20.52 * t + 10.72
+	}
+
+	bounceOut_1 = bounceOut;
+	return bounceOut_1;
 }
 
-var bounceInOut_1 = bounceInOut;
+var bounceInOut_1;
+var hasRequiredBounceInOut;
 
-function bounceIn(t) {
-  return 1.0 - bounceOut_1(1.0 - t)
+function requireBounceInOut () {
+	if (hasRequiredBounceInOut) return bounceInOut_1;
+	hasRequiredBounceInOut = 1;
+	var bounceOut = requireBounceOut();
+
+	function bounceInOut(t) {
+	  return t < 0.5
+	    ? 0.5 * (1.0 - bounceOut(1.0 - t * 2.0))
+	    : 0.5 * bounceOut(t * 2.0 - 1.0) + 0.5
+	}
+
+	bounceInOut_1 = bounceInOut;
+	return bounceInOut_1;
 }
 
-var bounceIn_1 = bounceIn;
+var bounceIn_1;
+var hasRequiredBounceIn;
 
-function circInOut(t) {
-  if ((t *= 2) < 1) return -0.5 * (Math.sqrt(1 - t * t) - 1)
-  return 0.5 * (Math.sqrt(1 - (t -= 2) * t) + 1)
+function requireBounceIn () {
+	if (hasRequiredBounceIn) return bounceIn_1;
+	hasRequiredBounceIn = 1;
+	var bounceOut = requireBounceOut();
+
+	function bounceIn(t) {
+	  return 1.0 - bounceOut(1.0 - t)
+	}
+
+	bounceIn_1 = bounceIn;
+	return bounceIn_1;
 }
 
-var circInOut_1 = circInOut;
+var circInOut_1;
+var hasRequiredCircInOut;
 
-function circIn(t) {
-  return 1.0 - Math.sqrt(1.0 - t * t)
+function requireCircInOut () {
+	if (hasRequiredCircInOut) return circInOut_1;
+	hasRequiredCircInOut = 1;
+	function circInOut(t) {
+	  if ((t *= 2) < 1) return -0.5 * (Math.sqrt(1 - t * t) - 1)
+	  return 0.5 * (Math.sqrt(1 - (t -= 2) * t) + 1)
+	}
+
+	circInOut_1 = circInOut;
+	return circInOut_1;
 }
 
-var circIn_1 = circIn;
+var circIn_1;
+var hasRequiredCircIn;
 
-function circOut(t) {
-  return Math.sqrt(1 - ( --t * t ))
+function requireCircIn () {
+	if (hasRequiredCircIn) return circIn_1;
+	hasRequiredCircIn = 1;
+	function circIn(t) {
+	  return 1.0 - Math.sqrt(1.0 - t * t)
+	}
+
+	circIn_1 = circIn;
+	return circIn_1;
 }
 
-var circOut_1 = circOut;
+var circOut_1;
+var hasRequiredCircOut;
 
-function cubicInOut(t) {
-  return t < 0.5
-    ? 4.0 * t * t * t
-    : 0.5 * Math.pow(2.0 * t - 2.0, 3.0) + 1.0
+function requireCircOut () {
+	if (hasRequiredCircOut) return circOut_1;
+	hasRequiredCircOut = 1;
+	function circOut(t) {
+	  return Math.sqrt(1 - ( --t * t ))
+	}
+
+	circOut_1 = circOut;
+	return circOut_1;
 }
 
-var cubicInOut_1 = cubicInOut;
+var cubicInOut_1;
+var hasRequiredCubicInOut;
 
-function cubicIn(t) {
-  return t * t * t
+function requireCubicInOut () {
+	if (hasRequiredCubicInOut) return cubicInOut_1;
+	hasRequiredCubicInOut = 1;
+	function cubicInOut(t) {
+	  return t < 0.5
+	    ? 4.0 * t * t * t
+	    : 0.5 * Math.pow(2.0 * t - 2.0, 3.0) + 1.0
+	}
+
+	cubicInOut_1 = cubicInOut;
+	return cubicInOut_1;
 }
 
-var cubicIn_1 = cubicIn;
+var cubicIn_1;
+var hasRequiredCubicIn;
 
-function cubicOut(t) {
-  var f = t - 1.0;
-  return f * f * f + 1.0
+function requireCubicIn () {
+	if (hasRequiredCubicIn) return cubicIn_1;
+	hasRequiredCubicIn = 1;
+	function cubicIn(t) {
+	  return t * t * t
+	}
+
+	cubicIn_1 = cubicIn;
+	return cubicIn_1;
 }
 
-var cubicOut_1 = cubicOut;
+var cubicOut_1;
+var hasRequiredCubicOut;
 
-function elasticInOut(t) {
-  return t < 0.5
-    ? 0.5 * Math.sin(+13.0 * Math.PI/2 * 2.0 * t) * Math.pow(2.0, 10.0 * (2.0 * t - 1.0))
-    : 0.5 * Math.sin(-13.0 * Math.PI/2 * ((2.0 * t - 1.0) + 1.0)) * Math.pow(2.0, -10.0 * (2.0 * t - 1.0)) + 1.0
+function requireCubicOut () {
+	if (hasRequiredCubicOut) return cubicOut_1;
+	hasRequiredCubicOut = 1;
+	function cubicOut(t) {
+	  var f = t - 1.0;
+	  return f * f * f + 1.0
+	}
+
+	cubicOut_1 = cubicOut;
+	return cubicOut_1;
 }
 
-var elasticInOut_1 = elasticInOut;
+var elasticInOut_1;
+var hasRequiredElasticInOut;
 
-function elasticIn(t) {
-  return Math.sin(13.0 * t * Math.PI/2) * Math.pow(2.0, 10.0 * (t - 1.0))
+function requireElasticInOut () {
+	if (hasRequiredElasticInOut) return elasticInOut_1;
+	hasRequiredElasticInOut = 1;
+	function elasticInOut(t) {
+	  return t < 0.5
+	    ? 0.5 * Math.sin(+13.0 * Math.PI/2 * 2.0 * t) * Math.pow(2.0, 10.0 * (2.0 * t - 1.0))
+	    : 0.5 * Math.sin(-13.0 * Math.PI/2 * ((2.0 * t - 1.0) + 1.0)) * Math.pow(2.0, -10.0 * (2.0 * t - 1.0)) + 1.0
+	}
+
+	elasticInOut_1 = elasticInOut;
+	return elasticInOut_1;
 }
 
-var elasticIn_1 = elasticIn;
+var elasticIn_1;
+var hasRequiredElasticIn;
 
-function elasticOut(t) {
-  return Math.sin(-13.0 * (t + 1.0) * Math.PI/2) * Math.pow(2.0, -10.0 * t) + 1.0
+function requireElasticIn () {
+	if (hasRequiredElasticIn) return elasticIn_1;
+	hasRequiredElasticIn = 1;
+	function elasticIn(t) {
+	  return Math.sin(13.0 * t * Math.PI/2) * Math.pow(2.0, 10.0 * (t - 1.0))
+	}
+
+	elasticIn_1 = elasticIn;
+	return elasticIn_1;
 }
 
-var elasticOut_1 = elasticOut;
+var elasticOut_1;
+var hasRequiredElasticOut;
 
-function expoInOut(t) {
-  return (t === 0.0 || t === 1.0)
-    ? t
-    : t < 0.5
-      ? +0.5 * Math.pow(2.0, (20.0 * t) - 10.0)
-      : -0.5 * Math.pow(2.0, 10.0 - (t * 20.0)) + 1.0
+function requireElasticOut () {
+	if (hasRequiredElasticOut) return elasticOut_1;
+	hasRequiredElasticOut = 1;
+	function elasticOut(t) {
+	  return Math.sin(-13.0 * (t + 1.0) * Math.PI/2) * Math.pow(2.0, -10.0 * t) + 1.0
+	}
+
+	elasticOut_1 = elasticOut;
+	return elasticOut_1;
 }
 
-var expoInOut_1 = expoInOut;
+var expoInOut_1;
+var hasRequiredExpoInOut;
 
-function expoIn(t) {
-  return t === 0.0 ? t : Math.pow(2.0, 10.0 * (t - 1.0))
+function requireExpoInOut () {
+	if (hasRequiredExpoInOut) return expoInOut_1;
+	hasRequiredExpoInOut = 1;
+	function expoInOut(t) {
+	  return (t === 0.0 || t === 1.0)
+	    ? t
+	    : t < 0.5
+	      ? +0.5 * Math.pow(2.0, (20.0 * t) - 10.0)
+	      : -0.5 * Math.pow(2.0, 10.0 - (t * 20.0)) + 1.0
+	}
+
+	expoInOut_1 = expoInOut;
+	return expoInOut_1;
 }
 
-var expoIn_1 = expoIn;
+var expoIn_1;
+var hasRequiredExpoIn;
 
-function expoOut(t) {
-  return t === 1.0 ? t : 1.0 - Math.pow(2.0, -10.0 * t)
+function requireExpoIn () {
+	if (hasRequiredExpoIn) return expoIn_1;
+	hasRequiredExpoIn = 1;
+	function expoIn(t) {
+	  return t === 0.0 ? t : Math.pow(2.0, 10.0 * (t - 1.0))
+	}
+
+	expoIn_1 = expoIn;
+	return expoIn_1;
 }
 
-var expoOut_1 = expoOut;
+var expoOut_1;
+var hasRequiredExpoOut;
 
-function linear(t) {
-  return t
+function requireExpoOut () {
+	if (hasRequiredExpoOut) return expoOut_1;
+	hasRequiredExpoOut = 1;
+	function expoOut(t) {
+	  return t === 1.0 ? t : 1.0 - Math.pow(2.0, -10.0 * t)
+	}
+
+	expoOut_1 = expoOut;
+	return expoOut_1;
 }
 
-var linear_1 = linear;
+var linear_1;
+var hasRequiredLinear;
 
-function quadInOut(t) {
-    t /= 0.5;
-    if (t < 1) return 0.5*t*t
-    t--;
-    return -0.5 * (t*(t-2) - 1)
+function requireLinear () {
+	if (hasRequiredLinear) return linear_1;
+	hasRequiredLinear = 1;
+	function linear(t) {
+	  return t
+	}
+
+	linear_1 = linear;
+	return linear_1;
 }
 
-var quadInOut_1 = quadInOut;
+var quadInOut_1;
+var hasRequiredQuadInOut;
 
-function quadIn(t) {
-  return t * t
+function requireQuadInOut () {
+	if (hasRequiredQuadInOut) return quadInOut_1;
+	hasRequiredQuadInOut = 1;
+	function quadInOut(t) {
+	    t /= 0.5;
+	    if (t < 1) return 0.5*t*t
+	    t--;
+	    return -0.5 * (t*(t-2) - 1)
+	}
+
+	quadInOut_1 = quadInOut;
+	return quadInOut_1;
 }
 
-var quadIn_1 = quadIn;
+var quadIn_1;
+var hasRequiredQuadIn;
 
-function quadOut(t) {
-  return -t * (t - 2.0)
+function requireQuadIn () {
+	if (hasRequiredQuadIn) return quadIn_1;
+	hasRequiredQuadIn = 1;
+	function quadIn(t) {
+	  return t * t
+	}
+
+	quadIn_1 = quadIn;
+	return quadIn_1;
 }
 
-var quadOut_1 = quadOut;
+var quadOut_1;
+var hasRequiredQuadOut;
 
-function quarticInOut(t) {
-  return t < 0.5
-    ? +8.0 * Math.pow(t, 4.0)
-    : -8.0 * Math.pow(t - 1.0, 4.0) + 1.0
+function requireQuadOut () {
+	if (hasRequiredQuadOut) return quadOut_1;
+	hasRequiredQuadOut = 1;
+	function quadOut(t) {
+	  return -t * (t - 2.0)
+	}
+
+	quadOut_1 = quadOut;
+	return quadOut_1;
 }
 
-var quartInOut = quarticInOut;
+var quartInOut;
+var hasRequiredQuartInOut;
 
-function quarticIn(t) {
-  return Math.pow(t, 4.0)
+function requireQuartInOut () {
+	if (hasRequiredQuartInOut) return quartInOut;
+	hasRequiredQuartInOut = 1;
+	function quarticInOut(t) {
+	  return t < 0.5
+	    ? +8.0 * Math.pow(t, 4.0)
+	    : -8.0 * Math.pow(t - 1.0, 4.0) + 1.0
+	}
+
+	quartInOut = quarticInOut;
+	return quartInOut;
 }
 
-var quartIn = quarticIn;
+var quartIn;
+var hasRequiredQuartIn;
 
-function quarticOut(t) {
-  return Math.pow(t - 1.0, 3.0) * (1.0 - t) + 1.0
+function requireQuartIn () {
+	if (hasRequiredQuartIn) return quartIn;
+	hasRequiredQuartIn = 1;
+	function quarticIn(t) {
+	  return Math.pow(t, 4.0)
+	}
+
+	quartIn = quarticIn;
+	return quartIn;
 }
 
-var quartOut = quarticOut;
+var quartOut;
+var hasRequiredQuartOut;
 
-function qinticInOut(t) {
-    if ( ( t *= 2 ) < 1 ) return 0.5 * t * t * t * t * t
-    return 0.5 * ( ( t -= 2 ) * t * t * t * t + 2 )
+function requireQuartOut () {
+	if (hasRequiredQuartOut) return quartOut;
+	hasRequiredQuartOut = 1;
+	function quarticOut(t) {
+	  return Math.pow(t - 1.0, 3.0) * (1.0 - t) + 1.0
+	}
+
+	quartOut = quarticOut;
+	return quartOut;
 }
 
-var quintInOut = qinticInOut;
+var quintInOut;
+var hasRequiredQuintInOut;
 
-function qinticIn(t) {
-  return t * t * t * t * t
+function requireQuintInOut () {
+	if (hasRequiredQuintInOut) return quintInOut;
+	hasRequiredQuintInOut = 1;
+	function qinticInOut(t) {
+	    if ( ( t *= 2 ) < 1 ) return 0.5 * t * t * t * t * t
+	    return 0.5 * ( ( t -= 2 ) * t * t * t * t + 2 )
+	}
+
+	quintInOut = qinticInOut;
+	return quintInOut;
 }
 
-var quintIn = qinticIn;
+var quintIn;
+var hasRequiredQuintIn;
 
-function qinticOut(t) {
-  return --t * t * t * t * t + 1
+function requireQuintIn () {
+	if (hasRequiredQuintIn) return quintIn;
+	hasRequiredQuintIn = 1;
+	function qinticIn(t) {
+	  return t * t * t * t * t
+	}
+
+	quintIn = qinticIn;
+	return quintIn;
 }
 
-var quintOut = qinticOut;
+var quintOut;
+var hasRequiredQuintOut;
 
-function sineInOut(t) {
-  return -0.5 * (Math.cos(Math.PI*t) - 1)
+function requireQuintOut () {
+	if (hasRequiredQuintOut) return quintOut;
+	hasRequiredQuintOut = 1;
+	function qinticOut(t) {
+	  return --t * t * t * t * t + 1
+	}
+
+	quintOut = qinticOut;
+	return quintOut;
 }
 
-var sineInOut_1 = sineInOut;
+var sineInOut_1;
+var hasRequiredSineInOut;
 
-function sineIn (t) {
-  var v = Math.cos(t * Math.PI * 0.5);
-  if (Math.abs(v) < 1e-14) return 1
-  else return 1 - v
+function requireSineInOut () {
+	if (hasRequiredSineInOut) return sineInOut_1;
+	hasRequiredSineInOut = 1;
+	function sineInOut(t) {
+	  return -0.5 * (Math.cos(Math.PI*t) - 1)
+	}
+
+	sineInOut_1 = sineInOut;
+	return sineInOut_1;
 }
 
-var sineIn_1 = sineIn;
+var sineIn_1;
+var hasRequiredSineIn;
 
-function sineOut(t) {
-  return Math.sin(t * Math.PI/2)
+function requireSineIn () {
+	if (hasRequiredSineIn) return sineIn_1;
+	hasRequiredSineIn = 1;
+	function sineIn (t) {
+	  var v = Math.cos(t * Math.PI * 0.5);
+	  if (Math.abs(v) < 1e-14) return 1
+	  else return 1 - v
+	}
+
+	sineIn_1 = sineIn;
+	return sineIn_1;
 }
 
-var sineOut_1 = sineOut;
+var sineOut_1;
+var hasRequiredSineOut;
 
-var eases = {
-	'backInOut': backInOut_1,
-	'backIn': backIn_1,
-	'backOut': backOut_1,
-	'bounceInOut': bounceInOut_1,
-	'bounceIn': bounceIn_1,
-	'bounceOut': bounceOut_1,
-	'circInOut': circInOut_1,
-	'circIn': circIn_1,
-	'circOut': circOut_1,
-	'cubicInOut': cubicInOut_1,
-	'cubicIn': cubicIn_1,
-	'cubicOut': cubicOut_1,
-	'elasticInOut': elasticInOut_1,
-	'elasticIn': elasticIn_1,
-	'elasticOut': elasticOut_1,
-	'expoInOut': expoInOut_1,
-	'expoIn': expoIn_1,
-	'expoOut': expoOut_1,
-	'linear': linear_1,
-	'quadInOut': quadInOut_1,
-	'quadIn': quadIn_1,
-	'quadOut': quadOut_1,
-	'quartInOut': quartInOut,
-	'quartIn': quartIn,
-	'quartOut': quartOut,
-	'quintInOut': quintInOut,
-	'quintIn': quintIn,
-	'quintOut': quintOut,
-	'sineInOut': sineInOut_1,
-	'sineIn': sineIn_1,
-	'sineOut': sineOut_1
-};
+function requireSineOut () {
+	if (hasRequiredSineOut) return sineOut_1;
+	hasRequiredSineOut = 1;
+	function sineOut(t) {
+	  return Math.sin(t * Math.PI/2)
+	}
 
-const Eases = eases;
+	sineOut_1 = sineOut;
+	return sineOut_1;
+}
+
+var eases;
+var hasRequiredEases;
+
+function requireEases () {
+	if (hasRequiredEases) return eases;
+	hasRequiredEases = 1;
+	eases = {
+		'backInOut': requireBackInOut(),
+		'backIn': requireBackIn(),
+		'backOut': requireBackOut(),
+		'bounceInOut': requireBounceInOut(),
+		'bounceIn': requireBounceIn(),
+		'bounceOut': requireBounceOut(),
+		'circInOut': requireCircInOut(),
+		'circIn': requireCircIn(),
+		'circOut': requireCircOut(),
+		'cubicInOut': requireCubicInOut(),
+		'cubicIn': requireCubicIn(),
+		'cubicOut': requireCubicOut(),
+		'elasticInOut': requireElasticInOut(),
+		'elasticIn': requireElasticIn(),
+		'elasticOut': requireElasticOut(),
+		'expoInOut': requireExpoInOut(),
+		'expoIn': requireExpoIn(),
+		'expoOut': requireExpoOut(),
+		'linear': requireLinear(),
+		'quadInOut': requireQuadInOut(),
+		'quadIn': requireQuadIn(),
+		'quadOut': requireQuadOut(),
+		'quartInOut': requireQuartInOut(),
+		'quartIn': requireQuartIn(),
+		'quartOut': requireQuartOut(),
+		'quintInOut': requireQuintInOut(),
+		'quintIn': requireQuintIn(),
+		'quintOut': requireQuintOut(),
+		'sineInOut': requireSineInOut(),
+		'sineIn': requireSineIn(),
+		'sineOut': requireSineOut()
+	};
+	return eases;
+}
+
+var easesExports = requireEases();
+var index = /*@__PURE__*/getDefaultExportFromCjs(easesExports);
+
+const Eases = index;
 class Tween {
     constructor(target) {
         this.paused = false;
@@ -1541,7 +1811,7 @@ class Scene extends Container {
      * @returns {AssetList | Promise<AssetList>}
      */
     preload() {
-        return;
+        return [];
     }
     /**
      * Exit this Scene and transition to specified scene

@@ -1,25 +1,23 @@
-import resolve from 'rollup-plugin-node-resolve';
-import commonjs from 'rollup-plugin-commonjs';
+import commonjs from '@rollup/plugin-commonjs';
+import { nodeResolve } from '@rollup/plugin-node-resolve';
+import typescript from '@rollup/plugin-typescript';
 import tslint from 'rollup-plugin-tslint';
-import { terser } from 'rollup-plugin-terser';
 import pkg from './package.json';
-import typescript from 'rollup-plugin-typescript2';
 
 const plugins = [
   tslint(),
-  resolve({
-    module: true,
-    jsnext: true,
-    main: true,
+  nodeResolve({
+    mainFields: ['module', 'jsnext:main', 'main'],
+    extensions: ['.mjs', '.js', '.json', '.node', '.ts'],
     browser: true,
     preferBuiltins: false
   }),
-  commonjs({
-    namedExports: {
-    }
-  }),
-  typescript({useTsconfigDeclarationDir:true}),
-  //terser()
+  commonjs(),
+  typescript({
+    tsconfig: './tsconfig.json',
+    declaration: false,
+    declarationDir: null
+  })
 ];
 
 export default [

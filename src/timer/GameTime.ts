@@ -20,8 +20,10 @@ export default class GameTime {
     static gameTick: Property<number> = new Property(0, true);
 
     static update(deltaTime:number){
-        for (let i = 0; i < this.listeners.length; i++) {
-            this.listeners[i](deltaTime);
+        const listeners = [...this.listeners];
+
+        for (const listener of listeners) {
+            listener(deltaTime);
         }
 
         if(GameTime.gameTick.hasListeners){

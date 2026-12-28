@@ -209,7 +209,7 @@ export default class AssetManager {
                 {
                     createInstance:!!animateAssetDescriptor.cacheInstance,
                     complete: (movieClip?)=>{
-                        if(animateAssetDescriptor.cacheInstance){
+                        if(animateAssetDescriptor.cacheInstance && movieClip){
                             this.cache.animations[animateAssetDescriptor.id] = movieClip;
                         }
                         if(animateAssetDescriptor.isGlobal){
@@ -385,7 +385,7 @@ export interface AssetCache {
     /** references to Textures for loaded Images */
     images: { [key: string]: Texture };
     /** instances of loaded PixiAnimate stages - use these first when possible */
-    animations: { [key: string]: MovieClip };
+    animations: { [key: string]: MovieClip | undefined };
     /** published Animate asset data, includes stage constructor, metadata, and loaded resources */
     animateAssets: { [key: string]: AnimateAsset };
     spritesheets:{ [key: string]: Spritesheet };

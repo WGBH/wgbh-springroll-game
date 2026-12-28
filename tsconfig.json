@@ -1,6 +1,7 @@
 {
     "compilerOptions": {
         "outDir": "dist",
+        "rootDir": "src",
         "declaration": true,
         "declarationDir": "dts",
         "inlineSources": true,
@@ -10,8 +11,12 @@
         "module": "ES2015",
         "lib":["es2016", "dom"],
         "moduleResolution": "node",
+        "ignoreDeprecations": "6.0",
         "noUnusedLocals": true,
         "noImplicitAny": true,
+        "strict": false,
+        "skipLibCheck": true,
+        "allowSyntheticDefaultImports": true,
         "removeComments": false,
         "stripInternal": true,
         "types": []

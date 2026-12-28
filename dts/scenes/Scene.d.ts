@@ -1,5 +1,7 @@
 import Game from '../Game';
-import { AssetList, AssetManager, SoundManager, StageManager } from '..';
+import AssetManager, { AssetList } from '../assets/AssetManager';
+import SoundManager from '../sound/SoundManager';
+import StageManager from './StageManager';
 import { AssetCache } from '../assets/AssetManager';
 import Tween, { Ease } from '../tween/Tween';
 import PauseableTimer from '../timer/PauseableTimer';
