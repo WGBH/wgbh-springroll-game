@@ -381,6 +381,10 @@ class PauseableTimer {
         this.currentTime = deltaTime ? deltaTime : 0;
     }
     destroy(isComplete = false) {
+        if (this.targetTime === null) {
+            //already destroyed
+            return;
+        }
         this.paused = true; // make sure it doesn't try to do another update.
         if (isComplete) {
             if (this.resolve) {

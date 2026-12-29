@@ -74,6 +74,10 @@ export default class PauseableTimer {
     }
 
     destroy(isComplete = false){
+        if (this.targetTime === null) {
+            //already destroyed
+            return;
+        }
         this.paused = true; // make sure it doesn't try to do another update.
         if(isComplete) {
             if(this.resolve) {
